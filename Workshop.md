@@ -8,3 +8,95 @@ This workshop is intended for developers to learn how to set up a CI/CD pipeline
 
 - The documentation is available [here](https://docs.github.com/en/actions).
 - You can test your actions locally by using [act](https://github.com/nektos/act) (requires Docker).
+
+### PR Workflow
+
+We first want to set up a workflow that will run every time a PR is opened and every time the author pushes more commits to the PR. It should run the lining, run the tests and build the app.
+
+<details>
+  <summary>Solution 1</summary>
+
+The most straightforward solution:
+```yaml
+name: On Pull Request Workflow
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened] # Target specific PR events
+
+jobs:
+  build:
+    name: Lint, Test and Build
+    runs-on: ubuntu-20.04 # We can also use "ubuntu-latest" for latest LTS version
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3 # Checkout the code at the current commit
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm run test
+      - name: Build
+        run: npm run build
+```
+</details>
+
+<details>
+  <summary>Solution 2</summary>
+
+This solution requires a bit more boilerplate but runs the jobs in parallel:
+```yaml
+name: On Pull Request Workflow
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened] # Target specific PR events
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-20.04 # We can also use "ubuntu-latest" for latest LTS version
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3 # Checkout the code at the current commit
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+
+  test:
+    name: Test
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npm run test
+
+  build:
+    name: Build
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+```
+</details>
+
+**Note**: NodeJS is included by default in runners but the following lets us target a specific version:
+```yaml
+      - name: Setup Node
+        uses: actions/setup-node@v2
+        with:
+          node-version: 16
+```
+
+#### Bonus
+
+Let's update the workflow so it also sends a notification on Slack with a link to the PR.
