@@ -45,7 +45,7 @@ jobs:
 <details>
   <summary>Solution 2</summary>
 
-This solution requires a bit more boilerplate but runs the jobs in parallel:
+This solution requires a bit more boilerplate but runs the jobs in parallel (observe the result [here](https://github.com/rbarbazz/github-actions-workshop/pull/1)):
 ```yaml
 name: On Pull Request Workflow
 
@@ -87,6 +87,7 @@ jobs:
       - name: Build
         run: npm run build
 ```
+
 </details>
 
 **Note**: NodeJS is included by default in runners but the following lets us target a specific version:
