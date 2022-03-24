@@ -105,7 +105,8 @@ Let's update the workflow so it also sends a notification on Slack with a link t
 <details>
   <summary>Solution</summary>
 
-You will need to first create a Slack app and install it in your workspace. Then provide the channel ID and Slack bot token as secrets:
+You will need to first create a Slack app and install it in your workspace. Then provide the channel ID and Slack bot token as secrets. Observe the result of this workflow [here](https://github.com/rbarbazz/github-actions-workshop/pull/2).
+
 ```yaml
 name: On Pull Request Workflow
 
