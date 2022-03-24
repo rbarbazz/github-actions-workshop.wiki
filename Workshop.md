@@ -157,7 +157,7 @@ jobs:
         uses: slackapi/slack-github-action@v1.18.0
         with:
           channel-id: ${{ secrets.CHANNEL_ID }} # Secrets are defined in the settings of your repository
-          slack-message: "New PR in ${{ github.repository }}\nLink: ${{ github.event.pull_request.html_url }}" # See all available context variables: https://docs.github.com/en/actions/learn-github-actions/contexts
+          slack-message: "New PR event in ${{ github.repository }}\nLink: ${{ github.event.pull_request.html_url }}" # See all available context variables: https://docs.github.com/en/actions/learn-github-actions/contexts
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
 ```
