@@ -4,10 +4,13 @@ Github Actions are a way to automate developer workflows for repositories hosted
 
 This workshop is intended for developers to learn how to set up a CI/CD pipeline using [Github Actions](https://github.com/features/actions). In the first part, we set up an action to automate a pull request workflow for a React app. In the second part, we will deploy the app to an AWS S3 bucket.
 
+Probably the best way to do the workshop is to fork the [repo](https://github.com/rbarbazz/github-actions-workshop) and create feature branches for every step. That way you can make PRs and actually trigger the workflows you're creating.
+
 ### Resources
 
-- The documentation is available [here](https://docs.github.com/en/actions).
-- You can test your actions locally by using [act](https://github.com/nektos/act) (requires Docker).
+- The documentation is available [here](https://docs.github.com/en/actions)
+- Events that trigger workflows [here](https://docs.github.com/en/actions/using-workflows/events-that-trigger-workflows)
+- You can test your actions locally by using [act](https://github.com/nektos/act) (requires Docker)
 
 ### PR Workflow
 
