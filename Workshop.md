@@ -201,7 +201,7 @@ aws iam attach-user-policy --user-name github-actions-workshop --policy-arn <pol
 aws iam create-access-key --user-name github-actions-workshop
 ```
 
-Make sure to save the output of the last command as you'll need it later.
+Make sure to save the output of the last two commands as you'll need it later.
 The URL for the deployed site will look something like this: http://github-actions-workshop.s3-website-us-west-2.amazonaws.com/
 
 **Note:** by default Github runners will have the AWS CLI included but `act` will not. You may include the following step to ensure `aws` is installed when you run the action locally:
@@ -270,3 +270,90 @@ jobs:
           AWS_DEFAULT_REGION: us-west-2
 ```
 </details>
+
+#### Bonus
+
+Let's update the workflow so it also sends a notification on Slack every time a new deployment is triggered.
+
+<details>
+  <summary>Solution</summary>
+
+The most straightforward solution:
+```yaml
+name: Deployment Workflow
+
+on:
+  push:
+    branches:
+      - "solution"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+
+  test:
+    name: Test
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npm run test
+
+  deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-20.04
+    needs: [lint, test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Deploy
+        run: aws s3 sync build/ s3://github-actions-workshop --acl public-read
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-west-2
+
+  notify:
+    name: Notify
+    runs-on: ubuntu-20.04
+    needs: [deploy]
+    if: ${{ always() }}
+    steps:
+      - name: Post to a Slack channel
+        id: slack
+        uses: slackapi/slack-github-action@v1.18.0
+        with:
+          channel-id: ${{ secrets.CHANNEL_ID }}
+          slack-message: "Latest deployment status for ${{ github.repository }}: ${{ needs.deploy.result }}"
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+```
+</details>
+
+The above solution cannot be tested with `act` unfortunately. 
+### Final steps
+
+To delete all the previously created AWS resources, run the following:
+
+```shell
+aws s3 rb s3://github-actions-workshop --force
+aws iam delete-access-key --access-key-id <access-key-id> --user-name github-actions-workshop
+aws iam detach-user-policy --user-name github-actions-workshop --policy-arn <policy-arn>
+aws iam delete-user --user-name github-actions-workshop
+aws iam delete-policy --policy-arn <policy-arn>
+```
