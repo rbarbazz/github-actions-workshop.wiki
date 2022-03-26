@@ -93,7 +93,7 @@ jobs:
 
 </details>
 
-**Note**: NodeJS is included by default in runners but the following lets us target a specific version:
+**Note:** NodeJS is included by default in runners but the following lets us target a specific version:
 ```yaml
       - name: Setup Node
         uses: actions/setup-node@v2
@@ -166,4 +166,107 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
 ```
 
+</details>
+
+### Deployment Workflow
+For this second part, we'll want to create a Github Action that will lint, build, test and then deploy our React app to an S3 bucket when new commits are pushed to the `main` branch (PR or simple `git push`).
+
+First, make sure that you have the [AWS CLI](https://aws.amazon.com/cli/) installed and that your profile is configured.
+
+The following commands will create a bucket and a user with list and write permissions for this bucket:
+
+```shell
+aws s3 mb s3://github-actions-workshop
+aws s3api put-bucket-acl --bucket github-actions-workshop --acl public-read
+aws s3 website s3://github-actions-workshop --index-document index.html
+aws iam create-user --user-name github-actions-workshop
+aws iam create-policy --policy-name github-actions-workshop --policy-document '{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ListObjectsInBucket",
+            "Effect": "Allow",
+            "Action": ["s3:ListBucket"],
+            "Resource": ["arn:aws:s3:::github-actions-workshop"]
+        },
+        {
+            "Sid": "AllObjectActions",
+            "Effect": "Allow",
+            "Action": "s3:*Object*",
+            "Resource": ["arn:aws:s3:::github-actions-workshop/*"]
+        }
+    ]
+}'
+aws iam attach-user-policy --user-name github-actions-workshop --policy-arn <policy-arn>
+aws iam create-access-key --user-name github-actions-workshop
+```
+
+Make sure to save the output of the last command as you'll need it later.
+The URL for the deployed site will look something like this: http://github-actions-workshop.s3-website-us-west-2.amazonaws.com/
+
+**Note:** by default Github runners will have the AWS CLI included but `act` will not. You may include the following step to ensure `aws` is installed when you run the action locally:
+
+```yaml
+      - name: Install AWS CLI
+        run: |
+          curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+          unzip awscliv2.zip
+          sudo ./aws/install
+```
+
+**Note:** in terms of security, the best option is to [configure OIDC](https://docs.github.com/en/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services) in your AWS and then use [aws-actions/configure-aws-credentials@v1](https://github.com/aws-actions/configure-aws-credentials) with the `role-to-assume` parameter to create short lived credentials for every deployment.
+
+<details>
+  <summary>Solution</summary>
+
+The most straightforward solution:
+```yaml
+name: Deployment Workflow
+
+on:
+  push:
+    branches:
+      - "solution"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+
+  test:
+    name: Test
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npm run test
+
+  deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-20.04
+    needs: [lint, test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Deploy
+        run: aws s3 sync build/ s3://github-actions-workshop --acl public-read
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-west-2
+```
 </details>
