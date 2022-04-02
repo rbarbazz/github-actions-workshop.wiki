@@ -176,10 +176,15 @@ First, make sure that you have the [AWS CLI](https://aws.amazon.com/cli/) instal
 The following commands will create a bucket and a user with list and write permissions for this bucket:
 
 ```shell
+# Create an S3 bucket to host our site
 aws s3 mb s3://github-actions-workshop
 aws s3api put-bucket-acl --bucket github-actions-workshop --acl public-read
 aws s3 website s3://github-actions-workshop --index-document index.html
+
+# Create a user to deploy
 aws iam create-user --user-name github-actions-workshop
+
+# Create user and permissions
 aws iam create-policy --policy-name github-actions-workshop --policy-document '{
     "Version": "2012-10-17",
     "Statement": [
@@ -196,12 +201,12 @@ aws iam create-policy --policy-name github-actions-workshop --policy-document '{
             "Resource": ["arn:aws:s3:::github-actions-workshop/*"]
         }
     ]
-}'
-aws iam attach-user-policy --user-name github-actions-workshop --policy-arn <policy-arn>
-aws iam create-access-key --user-name github-actions-workshop
+}' | grep 'Arn' | sed 's/[",]//g' > output.tmp
+aws iam attach-user-policy --user-name github-actions-workshop --policy-arn `grep -o 'Arn: .*' output.tmp | sed 's/Arn: //g'`
+aws iam create-access-key --user-name github-actions-workshop | grep 'AccessKeyId\|SecretAccessKey' | sed 's/[",]//g' >> output.tmp
 ```
 
-Make sure to save the output of the last two commands as you'll need it later.
+The output is saved in a `output.tmp` file. You'll need it in the workflow and then to take everything down at the end.
 The URL for the deployed site will look something like this: http://github-actions-workshop.s3-website-us-west-2.amazonaws.com/
 
 **Note:** by default Github runners will have the AWS CLI included but `act` will not. You may include the following step to ensure `aws` is installed when you run the action locally:
@@ -351,9 +356,13 @@ The above solution cannot be tested with `act` unfortunately.
 To delete all the previously created AWS resources, run the following:
 
 ```shell
+# Delete the bucket
 aws s3 rb s3://github-actions-workshop --force
-aws iam delete-access-key --access-key-id <access-key-id> --user-name github-actions-workshop
-aws iam detach-user-policy --user-name github-actions-workshop --policy-arn <policy-arn>
+
+# Delete the user and policy
+aws iam delete-access-key --access-key-id `grep -o 'AccessKeyId: .*' output.tmp | sed 's/AccessKeyId: //g'` --user-name github-actions-workshop
+aws iam detach-user-policy --user-name github-actions-workshop --policy-arn `grep -o 'Arn: .*' output.tmp | sed 's/Arn: //g'`
 aws iam delete-user --user-name github-actions-workshop
-aws iam delete-policy --policy-arn <policy-arn>
+aws iam delete-policy --policy-arn `grep -o 'Arn: .*' output.tmp | sed 's/Arn: //g'`
+rm output.tmp
 ```
