@@ -206,7 +206,7 @@ aws iam attach-user-policy --user-name github-actions-workshop --policy-arn `gre
 aws iam create-access-key --user-name github-actions-workshop | grep 'AccessKeyId\|SecretAccessKey' | sed 's/[",]//g' >> output.tmp
 ```
 
-The output is saved in a `output.tmp` file. You'll need it in the workflow and then to take everything down at the end.
+The output is saved in an `output.tmp` file. You'll need it in the workflow and then to take everything down at the end.
 The URL for the deployed site will look something like this: http://github-actions-workshop.s3-website-us-west-2.amazonaws.com/
 
 **Note:** by default Github runners will have the AWS CLI included but `act` will not. You may include the following step to ensure `aws` is installed when you run the action locally:
